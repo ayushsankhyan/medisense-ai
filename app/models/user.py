@@ -1,4 +1,5 @@
 from sqlalchemy import Column, Integer, String, DateTime
+from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.database.database import Base
@@ -18,4 +19,11 @@ class User(Base):
     created_at = Column(
         DateTime(timezone=True),
         server_default=func.now()
+    )
+
+    # One User -> Many Reports
+    reports = relationship(
+        "Report",
+        back_populates="user",
+        cascade="all, delete-orphan"
     )
