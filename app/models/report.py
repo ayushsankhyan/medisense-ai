@@ -19,7 +19,8 @@ class Report(Base):
     user_id = Column(
         Integer,
         ForeignKey("users.id"),
-        nullable=False
+        nullable=False,
+        index=True
     )
 
     original_filename = Column(
@@ -58,4 +59,20 @@ class Report(Base):
     user = relationship(
         "User",
         back_populates="reports"
+    )
+
+    # One Report -> One OCRResult
+    ocr_result = relationship(
+        "OCRResult",
+        back_populates="report",
+        uselist=False,
+        cascade="all, delete-orphan"
+    )
+
+    # One Report -> One AIAnalysis
+    ai_analysis = relationship(
+        "AIAnalysis",
+        back_populates="report",
+        uselist=False,
+        cascade="all, delete-orphan"
     )
