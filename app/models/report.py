@@ -59,3 +59,11 @@ class Report(Base):
         "User",
         back_populates="reports"
     )
+
+    # One Report -> One OCRResult
+    ocr_result = relationship(
+        "OCRResult",
+        back_populates="report",
+        uselist=False,
+        cascade="all, delete-orphan"
+    )

@@ -6,6 +6,7 @@ from app.database.database import engine
 # Import routers
 from app.api.routes.auth import router as auth_router
 from app.api.routes.report import router as report_router
+from app.api.routes.ocr import router as ocr_router
 
 app = FastAPI(
     title="MediSense AI",
@@ -15,6 +16,7 @@ app = FastAPI(
 # Register API routes
 app.include_router(auth_router)
 app.include_router(report_router)
+app.include_router(ocr_router)
 
 
 @app.get("/")
