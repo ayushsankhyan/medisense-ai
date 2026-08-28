@@ -8,6 +8,7 @@ from app.api.routes.auth import router as auth_router
 from app.api.routes.report import router as report_router
 from app.api.routes.ocr import router as ocr_router
 from app.api.routes.analysis import router as analysis_router
+from app.api.routes.report_history import router as report_history_router
 
 app = FastAPI(
     title="MediSense AI",
@@ -19,6 +20,7 @@ app.include_router(auth_router)
 app.include_router(report_router)
 app.include_router(ocr_router)
 app.include_router(analysis_router)
+app.include_router(report_history_router)
 
 
 @app.get("/")
