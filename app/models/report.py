@@ -67,3 +67,11 @@ class Report(Base):
         uselist=False,
         cascade="all, delete-orphan"
     )
+
+    # One Report -> One AIAnalysis
+    ai_analysis = relationship(
+        "AIAnalysis",
+        back_populates="report",
+        uselist=False,
+        cascade="all, delete-orphan"
+    )

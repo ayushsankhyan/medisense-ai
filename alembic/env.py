@@ -10,6 +10,7 @@ from app.database.database import Base
 from app.models.user import User
 from app.models.report import Report
 from app.models.ocr_result import OCRResult
+from app.models.ai_analysis import AIAnalysis
 
 config = context.config
 
