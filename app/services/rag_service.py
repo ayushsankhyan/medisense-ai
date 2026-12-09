@@ -3,7 +3,6 @@ import re
 from datetime import datetime, timezone
 from typing import Optional
 
-import faiss
 import numpy as np
 from google import genai
 from google.genai import types
@@ -138,15 +137,21 @@ class RAGService:
         if matrix.ndim != 2 or matrix.shape[1] != query_vector.shape[1]:
             raise RuntimeError("Stored report embeddings do not match the configured model.")
 
-        faiss.normalize_L2(matrix)
-        faiss.normalize_L2(query_vector)
-        index = faiss.IndexFlatIP(matrix.shape[1])
-        index.add(matrix)
-        scores, positions = index.search(query_vector, min(RETRIEVAL_LIMIT, len(chunks)))
+        matrix_norms = np.linalg.norm(matrix, axis=1, keepdims=True)
+        query_norm = np.linalg.norm(query_vector, axis=1, keepdims=True)
+        matrix = np.divide(matrix, matrix_norms, out=np.zeros_like(matrix), where=matrix_norms != 0)
+        query_vector = np.divide(
+            query_vector,
+            query_norm,
+            out=np.zeros_like(query_vector),
+            where=query_norm != 0,
+        )
+        scores = matrix @ query_vector[0]
+        positions = np.argsort(scores)[::-1][: min(RETRIEVAL_LIMIT, len(chunks))]
         selected = [
             chunks[position]
-            for score, position in zip(scores[0], positions[0])
-            if position >= 0 and score >= MIN_COSINE_SIMILARITY
+            for position in positions
+            if scores[position] >= MIN_COSINE_SIMILARITY
         ]
         if not selected:
             answer = (

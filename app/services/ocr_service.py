@@ -1,9 +1,8 @@
 import logging
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
-import easyocr
 import pymupdf
 from sqlalchemy.orm import Session
 
@@ -12,12 +11,14 @@ from app.models.report import Report
 
 logger = logging.getLogger(__name__)
 
-_reader: Optional[easyocr.Reader] = None
+_reader: Optional[Any] = None
 
 
-def _get_reader() -> easyocr.Reader:
+def _get_reader() -> Any:
     global _reader
     if _reader is None:
+        import easyocr
+
         _reader = easyocr.Reader(["en"], gpu=False)
     return _reader
 

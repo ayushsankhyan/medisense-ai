@@ -24,7 +24,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.FRONTEND_ORIGIN],
+    allow_origins=settings.FRONTEND_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -40,12 +40,18 @@ app.include_router(dashboard_router)
 app.include_router(chat_router)
 
 
-@app.get("/")
-def home():
+@app.get("/health/live", tags=["health"])
+def live_health():
+    return {"status": "ok"}
 
+
+@app.get("/health/ready", tags=["health"])
+def ready_health():
     with engine.connect() as connection:
         connection.execute(text("SELECT 1"))
+    return {"status": "ok", "database": "connected"}
 
-    return {
-        "status": "Database Connected Successfully"
-    }
+
+@app.get("/")
+def home():
+    return ready_health()

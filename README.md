@@ -35,9 +35,9 @@ On macOS/Linux, activate with `source .venv/bin/activate`. Create a PostgreSQL d
 DATABASE_URL=postgresql+psycopg://postgres:your-local-password@localhost:5432/medisense_db
 SECRET_KEY=replace-with-a-long-random-local-secret
 GOOGLE_API_KEY=your-gemini-api-key
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-2.5-flash-lite
 GEMINI_EMBEDDING_MODEL=gemini-embedding-001
-FRONTEND_ORIGIN=http://localhost:5173
+FRONTEND_ORIGINS=http://localhost:5173
 ```
 
 Never commit `.env` or real medical documents. Generate a local signing key with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
@@ -58,6 +58,14 @@ npm run dev
 ```
 
 Open the Vite URL, usually [http://localhost:5173](http://localhost:5173), register, upload a report, run extraction, then view the summary and ask report-specific questions. Swagger is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+
+## Deploy
+
+The React frontend is Vercel-ready. Create a Vercel project with `frontend/` as its root directory and set `VITE_API_BASE_URL` to the public API URL.
+
+The FastAPI backend has a Dockerfile and Render Blueprint. Create the Render services from `render.yaml`; it provisions PostgreSQL, runs Alembic upgrades before deployment, mounts a persistent upload disk, and probes `/health/live`. Set `GOOGLE_API_KEY` in Render and `FRONTEND_ORIGINS` to the exact frontend origin(s). Keep database and signing secrets in Render's environment settings.
+
+`GEMINI_MODEL` defaults to `gemini-2.5-flash-lite`; `GEMINI_EMBEDDING_MODEL` defaults to `gemini-embedding-001`. Google currently lists these Gemini API models under its free tier, but free-tier quotas can change and may be too small for a public multi-user service. Free-tier API content may be used to improve Google products. Use synthetic documents for public demos; do not submit real medical records with free-tier credentials. Review Google's current [Gemini API pricing and data-use terms](https://ai.google.dev/gemini-api/docs/pricing) before enabling real documents.
 
 ## Synthetic sample
 
