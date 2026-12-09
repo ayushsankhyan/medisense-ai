@@ -1,11 +1,15 @@
 from fastapi import FastAPI
 from sqlalchemy import text
 
+from app.core.config import settings
 from app.database.database import engine
 
 # Import routers
 from app.api.routes.auth import router as auth_router
 from app.api.routes.report import router as report_router
+
+if not settings.SECRET_KEY:
+    raise RuntimeError("Set SECRET_KEY in the environment or a local .env file.")
 
 app = FastAPI(
     title="MediSense AI",

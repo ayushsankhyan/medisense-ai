@@ -1,4 +1,5 @@
 from pathlib import Path
+from shutil import copyfileobj
 from uuid import uuid4
 
 from fastapi import UploadFile
@@ -25,7 +26,7 @@ class ReportService:
         # Get file extension
         extension = Path(
             uploaded_file.filename
-        ).suffix
+        ).suffix.lower()
 
         # Generate unique filename
         stored_filename = f"{uuid4()}{extension}"
@@ -38,9 +39,7 @@ class ReportService:
 
         # Save file
         with open(file_path, "wb") as buffer:
-            buffer.write(
-                uploaded_file.file.read()
-            )
+            copyfileobj(uploaded_file.file, buffer)
 
         # Create Report object
         report = Report(
@@ -52,8 +51,13 @@ class ReportService:
             status="UPLOADED"
         )
 
-        db.add(report)
-        db.commit()
+        try:
+            db.add(report)
+            db.commit()
+        except Exception:
+            db.rollback()
+            file_path.unlink(missing_ok=True)
+            raise
         db.refresh(report)
 
         return report
