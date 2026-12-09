@@ -4,98 +4,38 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { StatusBadge } from '../components/reports/StatusBadge';
 
-function SummaryCard({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-slate-900">{value}</p>
-    </div>
-  );
-}
-
 export function DashboardPage() {
   const { data, isLoading, isError } = useDashboard();
-
   if (isLoading) return <LoadingSpinner />;
-  if (isError || !data) return <ErrorMessage message="Failed to load dashboard." />;
+  if (isError || !data) return <ErrorMessage message="Your report desk could not be loaded. Please try again." />;
 
   return (
-    <div className="space-y-8">
-      <h1 className="text-2xl font-semibold text-slate-900">Dashboard</h1>
+    <div className="med-dashboard">
+      <div className="dashboard-kicker"><span>PERSONAL ARCHIVE</span><span>PRIVATE BY DESIGN</span></div>
+      <header className="dashboard-intro">
+        <div><h1>Your reports,<br /><em>in clear view.</em></h1><p>Read, organize, and return to the details that matter.</p></div>
+        <Link to="/upload" className="upload-cta"><span aria-hidden="true">＋</span> Add a report</Link>
+      </header>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        <SummaryCard label="Total reports" value={data.total_reports} />
-        <SummaryCard label="OCR completed" value={data.ocr_completed_count} />
-        <SummaryCard label="OCR failed" value={data.ocr_failed_count} />
-        <SummaryCard label="Analysis completed" value={data.ai_analysis_completed_count} />
-        <SummaryCard label="Analysis failed" value={data.ai_analysis_failed_count} />
-        <SummaryCard label="Reports with risk flags" value={data.reports_with_risk_flags_count} />
-      </div>
+      <section className="archive-summary" aria-label="Archive summary">
+        <div><span className="summary-number">{data.total_reports.toString().padStart(2, '0')}</span><span>reports in your archive</span></div>
+        <span className="summary-rule" />
+        <div><span className="summary-number">{data.ocr_completed_count.toString().padStart(2, '0')}</span><span>text extractions complete</span></div>
+        <span className="summary-note">Analysis is a reading aid.<br />Always review your source document.</span>
+      </section>
 
-      <div>
-        <h2 className="mb-3 text-lg font-medium text-slate-900">Reports by status</h2>
-        <div className="flex flex-wrap gap-2">
-          {data.reports_by_status.map((item) => (
-            <div
-              key={item.status}
-              className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-1.5"
-            >
-              <StatusBadge status={item.status} />
-              <span className="text-sm font-medium text-slate-700">{item.count}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <h2 className="mb-3 text-lg font-medium text-slate-900">Recent reports</h2>
+      <section className="report-ledger">
+        <div className="section-heading"><div><span className="section-index">01 / ARCHIVE</span><h2>Recently added</h2></div><Link to="/reports">View all reports <span aria-hidden="true">↗</span></Link></div>
         {data.recent_reports.length === 0 ? (
-          <p className="text-sm text-slate-500">No reports yet.</p>
+          <div className="empty-archive"><span className="empty-number">01</span><div><h3>Your archive starts here.</h3><p>Add a lab result or clinical document to keep its details in one place.</p></div><Link to="/upload">Choose a document <span aria-hidden="true">→</span></Link></div>
         ) : (
-          <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
-            {data.recent_reports.map((report) => (
-              <li key={report.id} className="flex items-center justify-between px-4 py-3">
-                <Link
-                  to={`/reports/${report.id}`}
-                  className="text-sm font-medium text-slate-900 hover:underline"
-                >
-                  {report.original_filename}
-                </Link>
-                <StatusBadge status={report.status} />
-              </li>
-            ))}
-          </ul>
+          <ul className="report-list">{data.recent_reports.map((report, index) => (
+            <li key={report.id}><span className="row-index">{String(index + 1).padStart(2, '0')}</span><Link to={`/reports/${report.id}`} className="report-title">{report.original_filename}</Link><StatusBadge status={report.status} /><Link aria-label={`Open ${report.original_filename}`} to={`/reports/${report.id}`} className="row-arrow">↗</Link></li>
+          ))}</ul>
         )}
-      </div>
+      </section>
 
-      <div>
-        <h2 className="mb-3 text-lg font-medium text-slate-900">Latest completed analyses</h2>
-        {data.latest_completed_analyses.length === 0 ? (
-          <p className="text-sm text-slate-500">No completed analyses yet.</p>
-        ) : (
-          <ul className="space-y-3">
-            {data.latest_completed_analyses.map((analysis) => (
-              <li
-                key={analysis.report_id}
-                className="rounded-lg border border-slate-200 bg-white p-4"
-              >
-                <Link
-                  to={`/reports/${analysis.report_id}`}
-                  className="text-sm font-medium text-slate-900 hover:underline"
-                >
-                  {analysis.original_filename}
-                </Link>
-                <p className="mt-1 text-sm text-slate-600">{analysis.summary}</p>
-                {analysis.risk_flags.length > 0 && (
-                  <p className="mt-1 text-xs font-medium text-red-700">
-                    Risk flags: {analysis.risk_flags.join(', ')}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {data.latest_completed_analyses.length > 0 && <section className="analysis-ledger"><div className="section-heading"><div><span className="section-index">02 / NOTES</span><h2>Recent summaries</h2></div></div><ul>{data.latest_completed_analyses.slice(0, 3).map((analysis) => <li key={analysis.report_id}><Link to={`/reports/${analysis.report_id}`} className="analysis-title">{analysis.original_filename}</Link><p>{analysis.summary}</p>{analysis.risk_flags.length > 0 && <small>Review noted: {analysis.risk_flags.join(', ')}</small>}</li>)}</ul></section>}
     </div>
   );
 }

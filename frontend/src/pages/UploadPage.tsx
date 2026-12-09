@@ -51,9 +51,10 @@ export function UploadPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
-      <h1 className="text-2xl font-semibold text-slate-900">Upload a report</h1>
-      <p className="text-sm leading-6 text-slate-600">
+    <div className="upload-page">
+      <span className="section-index">PERSONAL ARCHIVE / ADD DOCUMENT</span>
+      <h1 className="med-page-title">Bring the report<br /><em>into clear view.</em></h1>
+      <p className="upload-intro">
         Upload a PDF or image. Native PDF text is extracted directly; scanned pages and images use OCR.
         Files are limited to 20 MB.
       </p>
@@ -63,20 +64,21 @@ export function UploadPage() {
         <ErrorMessage message={extractErrorMessage(mutation.error, 'Upload failed.')} />
       )}
 
-      <input
+      <label className="file-drop" htmlFor="medical-report-file"><span className="file-drop-mark">＋</span><strong>{file ? file.name : 'Choose a report to add'}</strong><span>PDF, PNG or JPG · up to 20 MB</span><input
+        id="medical-report-file"
         type="file"
         accept={ALLOWED_EXTENSIONS.join(',')}
         onChange={handleFileChange}
         aria-label="Choose a medical report PDF or image"
-        className="block w-full text-sm text-slate-600 file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white"
-      />
+        className="file-input"
+      /></label>
 
       {file && <p className="text-sm text-slate-600">Selected: {file.name} · {(file.size / (1024 * 1024)).toFixed(1)} MB</p>}
 
       <button
         onClick={handleSubmit}
         disabled={!file || mutation.isPending}
-        className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+        className="upload-cta upload-submit"
       >
         {mutation.isPending ? 'Uploading…' : 'Upload'}
       </button>

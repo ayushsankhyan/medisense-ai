@@ -28,9 +28,10 @@ export function ReportDetailPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="med-dashboard report-detail">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">{report.original_filename}</h1>
+        <span className="section-index">PERSONAL ARCHIVE / REPORT</span>
+        <h1 className="med-page-title">{report.original_filename}</h1>
         <div className="mt-2 flex items-center gap-3">
           <StatusBadge status={report.status} />
           <span className="text-sm text-slate-500">
@@ -39,8 +40,8 @@ export function ReportDetailPage() {
         </div>
       </div>
 
-      <section className="rounded-lg border border-slate-200 bg-white p-4">
-        <h2 className="mb-3 text-lg font-medium text-slate-900">OCR Result</h2>
+      <section className="report-section">
+        <h2>Extracted text <span>01</span></h2>
 
         {!report.has_ocr_result && (
           <div className="space-y-2">
@@ -63,8 +64,8 @@ export function ReportDetailPage() {
         {report.has_ocr_result && ocrQuery.data && <OCRResultView ocrResult={ocrQuery.data} />}
       </section>
 
-      <section className="rounded-lg border border-slate-200 bg-white p-4">
-        <h2 className="mb-3 text-lg font-medium text-slate-900">AI Analysis</h2>
+      <section className="report-section">
+        <h2>Summary and findings <span>02</span></h2>
 
         {!report.has_ai_analysis && (
           <div className="space-y-2">
@@ -95,7 +96,7 @@ export function ReportDetailPage() {
         )}
       </section>
 
-      {ocrQuery.data?.status === 'COMPLETED' && <ReportChat reportId={reportId} />}
+      {ocrQuery.data?.status === 'COMPLETED' && <section className="report-section"><h2>Ask this report <span>03</span></h2><ReportChat reportId={reportId} /></section>}
     </div>
   );
 }

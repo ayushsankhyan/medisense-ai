@@ -13,12 +13,12 @@ export function ReportHistoryPage() {
   const { data, isLoading, isError } = useReports(page, PAGE_SIZE);
 
   return (
-    <div className="space-y-6">
+    <div className="med-dashboard report-history">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-slate-900">Reports</h1>
+        <div><span className="section-index">PERSONAL ARCHIVE</span><h1 className="med-page-title">All reports</h1></div>
         <Link
           to="/upload"
-          className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+          className="upload-cta"
         >
           Upload report
         </Link>
@@ -33,17 +33,18 @@ export function ReportHistoryPage() {
 
       {data && data.items.length > 0 && (
         <>
-          <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+          <ul className="report-list">
             {data.items.map((report) => (
-              <li key={report.id} className="flex items-center justify-between px-4 py-3">
+              <li key={report.id}>
+                <span className="row-index">{String(report.id).padStart(2, '0')}</span>
                 <div>
                   <Link
                     to={`/reports/${report.id}`}
-                    className="text-sm font-medium text-slate-900 hover:underline"
+                    className="report-title"
                   >
                     {report.original_filename}
                   </Link>
-                  <p className="text-xs text-slate-500">
+                  <p className="report-date">
                     {new Date(report.uploaded_at).toLocaleString()}
                   </p>
                 </div>
