@@ -1,0 +1,24 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fetchAnalysis, triggerAnalysis } from '../api/analysis';
+
+export function useAnalysis(reportId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ['analysis', reportId],
+    queryFn: () => fetchAnalysis(reportId),
+    enabled,
+  });
+}
+
+export function useTriggerAnalysis(reportId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => triggerAnalysis(reportId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['analysis', reportId] });
+      queryClient.invalidateQueries({ queryKey: ['report', reportId] });
+      queryClient.invalidateQueries({ queryKey: ['reports'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}

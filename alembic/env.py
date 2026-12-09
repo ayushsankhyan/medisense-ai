@@ -9,6 +9,10 @@ from app.database.database import Base
 # Import all models here
 from app.models.user import User
 from app.models.report import Report
+from app.models.ocr_result import OCRResult
+from app.models.ai_analysis import AIAnalysis
+from app.models.report_chunk import ReportChunk
+from app.models.chat_message import ChatMessage
 
 config = context.config
 

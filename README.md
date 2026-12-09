@@ -1,47 +1,100 @@
 # MediSense AI
 
-MediSense AI is a FastAPI prototype for authenticated report intake. Users can register, sign in, and upload a PDF or supported image. The service stores the file on local disk and records ownership and metadata in PostgreSQL.
+MediSense AI is a report workspace for uploading, reading, summarizing, and asking evidence-grounded questions about synthetic or personal medical documents. It uses FastAPI, PostgreSQL, SQLAlchemy/Alembic, EasyOCR/PyMuPDF, Gemini, and a React/Vite frontend.
 
-## Run locally
+## Features
 
-From the repository root, create and activate a virtual environment. On macOS or Linux, use `source .venv/bin/activate`.
+- JWT registration, sign-in, protected report workspace, and per-user report ownership.
+- PDF, PNG, and JPEG uploads with size and content validation.
+- Direct text extraction for native PDFs; EasyOCR for scanned PDF pages and images.
+- Page-numbered extraction results persisted in PostgreSQL.
+- Structured report summaries and report-specific Q&A with retrieved page excerpts.
+- Dashboard, report history, statuses, and persisted chat history.
+
+## Prerequisites
+
+- Python 3.11 or newer
+- Node.js 20 or newer and npm
+- PostgreSQL 15 or newer
+- A Gemini API key for report summaries and chat
+
+## Start from a fresh clone
+
+From the repository root, create the database and environment file:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
-# Create the PostgreSQL database and set DATABASE_URL and SECRET_KEY in .env.
+```
+
+On macOS/Linux, activate with `source .venv/bin/activate`. Create a PostgreSQL database (for example, `medisense_db`) and edit `.env`:
+
+```dotenv
+DATABASE_URL=postgresql+psycopg://postgres:your-local-password@localhost:5432/medisense_db
+SECRET_KEY=replace-with-a-long-random-local-secret
+GOOGLE_API_KEY=your-gemini-api-key
+GEMINI_MODEL=gemini-2.5-flash
+GEMINI_EMBEDDING_MODEL=gemini-embedding-001
+FRONTEND_ORIGIN=http://localhost:5173
+```
+
+Never commit `.env` or real medical documents. Generate a local signing key with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+
+Apply database upgrades and start the API:
+
+```powershell
 python -m alembic upgrade head
 python -m uvicorn app.main:app --reload
 ```
 
-## Try it
+In another terminal, start the frontend:
 
-1. Create a local PostgreSQL database named `medisense_db`, or use an existing development database dedicated to the project. Set `DATABASE_URL` in `.env` with the `postgresql+psycopg://` scheme. Generate a local signing secret with `python -c "import secrets; print(secrets.token_urlsafe(48))"` and set `SECRET_KEY`.
-2. After starting the service, open [Swagger UI](http://127.0.0.1:8000/docs).
-3. Call `POST /api/auth/register` with `full_name`, `email`, and `password`.
-4. Use **Authorize** or call `POST /api/auth/login` with the email in the form's `username` field. The login returns a JWT bearer token.
-5. Call `GET /api/auth/me` to verify the session. Upload a synthetic file as multipart field `file` to `POST /api/reports/upload`. A successful upload returns HTTP 201 and report metadata.
-
-`GET /` verifies the PostgreSQL connection. The migration in this repo initializes an empty database. If you previously created tables with local-only migrations, compare that schema with the checked-in baseline before bringing the database onto this migration history.
-
-## Repository layout
-
-```text
-app/api/routes/             Authentication and report upload endpoints
-app/core/                   Environment configuration and auth dependencies
-app/database/               SQLAlchemy engine and session lifecycle
-app/models/                 User and report tables
-app/schemas/                Request and response schemas
-app/services/               Authentication and report storage
-alembic/versions/           Initial database schema
-docs/                       Historical development and handoff notes
-.env.example                Local configuration template
+```powershell
+cd frontend
+npm install
+npm run dev
 ```
 
-## Scope and limitations
+Open the Vite URL, usually [http://localhost:5173](http://localhost:5173), register, upload a report, run extraction, then view the summary and ask report-specific questions. Swagger is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 
-This milestone covers authentication, upload, and metadata. OCR, extraction, interpretation, and clinical validation are outside the implemented pipeline. Use synthetic documents for demos. The app stores uploads locally and checks the filename extension.
+## Synthetic sample
 
-Built by [Ayush Sankhyan](https://github.com/ayushsankhyan).
+Upload `samples/synthetic_lab_report.pdf` to follow the full upload → page extraction → summary → Q&A path. The values are fictional and clearly labeled. Regenerate it with `python samples/generate_sample.py` (requires PyMuPDF, already in the application dependencies).
+
+The upload endpoint accepts `.pdf`, `.png`, `.jpg`, and `.jpeg` files up to 20 MB. Native PDF pages use selectable text when present; scanned pages and images use EasyOCR. A readable page is persisted with its page number and extraction method. Each user's report routes return 404 for another user's report IDs.
+
+## Tests
+
+Backend tests use an isolated in-memory SQLite database and temporary upload directory; they do not touch the configured PostgreSQL database or require a Gemini key:
+
+```powershell
+python -m pytest
+```
+
+Frontend tests and production build:
+
+```powershell
+cd frontend
+npm test
+npm run build
+```
+
+The RAG service tests stub Gemini while exercising page retrieval, citations, and abstention. End-to-end generation still requires a valid Gemini key.
+
+## Architecture
+
+```text
+frontend/                  React pages, UI components, query hooks, API client
+app/api/routes/            FastAPI auth, upload, extraction, analysis, chat routes
+app/services/              File handling, OCR, Gemini analysis, retrieval and chat
+app/models/ and schemas/   PostgreSQL entities and API contracts
+alembic/versions/          Reviewed database migrations
+uploads/                   Local development file storage (gitignored)
+samples/                   Synthetic portfolio demo input
+```
+
+## Privacy and limitations
+
+Local upload storage is intended for development and single-instance demos. OCR, embedding, summary, and chat calls currently run during HTTP requests. Gemini receives extracted report text for embedding and generation. This app is an educational document assistant, not a diagnostic tool; synthetic files are recommended for public demos.

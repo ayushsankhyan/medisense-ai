@@ -54,10 +54,13 @@ def upload_report(
             detail="Only PDF, PNG, JPG and JPEG files are allowed."
         )
 
-    report = ReportService.save_report(
-        db=db,
-        uploaded_file=file,
-        user_id=current_user.id,
-    )
+    try:
+        report = ReportService.save_report(
+            db=db,
+            uploaded_file=file,
+            user_id=current_user.id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return report
