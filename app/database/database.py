@@ -3,11 +3,12 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.core.config import settings
 
-print("DATABASE_URL:", repr(settings.DATABASE_URL))
+if not settings.DATABASE_URL:
+    raise RuntimeError("Set DATABASE_URL in the environment or a local .env file.")
 
 engine = create_engine(
     settings.DATABASE_URL,
-    echo=True
+    pool_pre_ping=True
 )
 
 SessionLocal = sessionmaker(

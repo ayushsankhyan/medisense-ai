@@ -9,11 +9,15 @@ from app.database.database import Base
 # Import all models here
 from app.models.user import User
 from app.models.report import Report
+from app.models.ocr_result import OCRResult
+from app.models.ai_analysis import AIAnalysis
+from app.models.report_chunk import ReportChunk
+from app.models.chat_message import ChatMessage
 
 config = context.config
 
 # Use DATABASE_URL from .env
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

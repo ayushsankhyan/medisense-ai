@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from fastapi import (
     APIRouter,
     Depends,
@@ -32,7 +34,7 @@ ALLOWED_EXTENSIONS = {
     response_model=ReportResponse,
     status_code=status.HTTP_201_CREATED,
 )
-async def upload_report(
+def upload_report(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -44,7 +46,7 @@ async def upload_report(
             detail="Filename is missing."
         )
 
-    extension = "." + file.filename.split(".")[-1].lower()
+    extension = Path(file.filename).suffix.lower()
 
     if extension not in ALLOWED_EXTENSIONS:
         raise HTTPException(
@@ -52,10 +54,13 @@ async def upload_report(
             detail="Only PDF, PNG, JPG and JPEG files are allowed."
         )
 
-    report = ReportService.save_report(
-        db=db,
-        uploaded_file=file,
-        user_id=current_user.id,
-    )
+    try:
+        report = ReportService.save_report(
+            db=db,
+            uploaded_file=file,
+            user_id=current_user.id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return report
