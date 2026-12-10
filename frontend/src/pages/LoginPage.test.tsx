@@ -13,7 +13,7 @@ describe('LoginPage', () => {
 
     await user.type(screen.getByLabelText(/email/i), 'user@example.com');
     await user.type(screen.getByLabelText(/password/i), 'correct');
-    await user.click(screen.getByRole('button', { name: /log in/i }));
+    await user.click(screen.getByRole('button', { name: /log in to workspace/i }));
 
     await waitFor(() => {
       expect(localStorage.getItem('medisense_access_token')).toBe('fake-jwt-token');
@@ -35,7 +35,7 @@ describe('LoginPage', () => {
 
     await user.type(screen.getByLabelText(/email/i), 'user@example.com');
     await user.type(screen.getByLabelText(/password/i), 'wrong-password');
-    await user.click(screen.getByRole('button', { name: /log in/i }));
+    await user.click(screen.getByRole('button', { name: /log in to workspace/i }));
 
     expect(await screen.findByText(/invalid email or password/i)).toBeInTheDocument();
     expect(localStorage.getItem('medisense_access_token')).toBeNull();

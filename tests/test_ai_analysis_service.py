@@ -196,3 +196,27 @@ def test_run_analysis_retry_updates_same_row(monkeypatch):
         assert first.id == second.id
     finally:
         db.close()
+
+
+def test_summary_quotes_are_checked_against_the_source_page(monkeypatch):
+    db = database.SessionLocal()
+    try:
+        report = _make_report_with_ocr(db, extracted_text="Hemoglobin 13.8 g/dL.")
+        report.ocr_result.page_results = [{"page_number": 2, "text": "Hemoglobin 13.8 g/dL.", "method": "native_text"}]
+        db.commit()
+        parsed = GeminiAnalysisSchema(
+            summary="The report lists a hemoglobin value.", key_findings=[], risk_flags=[],
+            recommendations=[], limitations=[],
+            supporting_excerpts=[
+                {"page_number": 2, "excerpt": "Hemoglobin 13.8 g/dL."},
+                {"page_number": 2, "excerpt": "An invented finding"},
+                {"page_number": 99, "excerpt": "Hemoglobin 13.8 g/dL."},
+            ],
+        )
+        fake = MagicMock()
+        fake.models.generate_content.return_value = _fake_gemini_response(parsed)
+        monkeypatch.setattr(ai_analysis_service, "_get_client", lambda: fake)
+        result = AIAnalysisService.run_analysis(db, report)
+        assert result.supporting_excerpts == [{"page_number": 2, "excerpt": "Hemoglobin 13.8 g/dL."}]
+    finally:
+        db.close()

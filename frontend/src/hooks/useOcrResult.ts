@@ -6,6 +6,7 @@ export function useOcrResult(reportId: number, enabled: boolean) {
     queryKey: ['ocr', reportId],
     queryFn: () => fetchOcrResult(reportId),
     enabled,
+    refetchInterval: (query) => ['PENDING', 'PROCESSING'].includes(query.state.data?.status ?? '') ? 2500 : false,
   });
 }
 

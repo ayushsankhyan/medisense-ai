@@ -13,7 +13,7 @@ MediSense AI is a report workspace for uploading, reading, summarizing, and aski
 
 ## Prerequisites
 
-- Python 3.11 or newer
+- Python 3.14
 - Node.js 20 or newer and npm
 - PostgreSQL 15 or newer
 - A Gemini API key for report summaries and chat
@@ -35,7 +35,7 @@ On macOS/Linux, activate with `source .venv/bin/activate`. Create a PostgreSQL d
 DATABASE_URL=postgresql+psycopg://postgres:your-local-password@localhost:5432/medisense_db
 SECRET_KEY=replace-with-a-long-random-local-secret
 GOOGLE_API_KEY=your-gemini-api-key
-GEMINI_MODEL=gemini-2.5-flash-lite
+GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_EMBEDDING_MODEL=gemini-embedding-001
 FRONTEND_ORIGINS=http://localhost:5173
 ```
@@ -53,7 +53,7 @@ In another terminal, start the frontend:
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -63,9 +63,13 @@ Open the Vite URL, usually [http://localhost:5173](http://localhost:5173), regis
 
 The React frontend is Vercel-ready. Create a Vercel project with `frontend/` as its root directory and set `VITE_API_BASE_URL` to the public API URL.
 
-The FastAPI backend has a Dockerfile and Render Blueprint. Create the Render services from `render.yaml`; it provisions PostgreSQL, runs Alembic upgrades before deployment, mounts a persistent upload disk, and probes `/health/live`. Set `GOOGLE_API_KEY` in Render and `FRONTEND_ORIGINS` to the exact frontend origin(s). Keep database and signing secrets in Render's environment settings.
+1. Create the API and PostgreSQL services using the [Render Blueprint](https://render.com/docs/blueprints) in `render.yaml`. Review the paid compute, database, and [persistent disk](https://render.com/docs/disks) settings before provisioning. The Blueprint wires the database, generates a signing key, and runs Alembic before release.
+2. Set `GOOGLE_API_KEY` in Render. Set `VITE_API_BASE_URL` in Vercel to the deployed API URL, then set `FRONTEND_ORIGINS` in Render to the exact Vercel origin, with no trailing slash.
+3. Check `/health/ready` for database connectivity. Create a demo account, upload the synthetic sample, run extraction, generate a summary, and ask about the recorded hemoglobin value. Expand the source excerpt and revisit the report after signing back in.
 
-`GEMINI_MODEL` defaults to `gemini-2.5-flash-lite`; `GEMINI_EMBEDDING_MODEL` defaults to `gemini-embedding-001`. Google currently lists these Gemini API models under its free tier, but free-tier quotas can change and may be too small for a public multi-user service. Free-tier API content may be used to improve Google products. Use synthetic documents for public demos; do not submit real medical records with free-tier credentials. Review Google's current [Gemini API pricing and data-use terms](https://ai.google.dev/gemini-api/docs/pricing) before enabling real documents.
+Existing databases upgrade in place with `python -m alembic upgrade head`. The new summary evidence field is nullable, so previously saved summaries remain readable.
+
+`GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`; `GEMINI_EMBEDDING_MODEL` defaults to `gemini-embedding-001`. Google currently lists these Gemini API models under its free tier, but free-tier quotas can change and may be too small for a public multi-user service. Free-tier API content may be used to improve Google products. Use synthetic documents for public demos; do not submit real medical records with free-tier credentials. Review Google's current [Gemini API pricing and data-use terms](https://ai.google.dev/gemini-api/docs/pricing) before enabling real documents.
 
 ## Synthetic sample
 
@@ -90,6 +94,8 @@ npm run build
 ```
 
 The RAG service tests stub Gemini while exercising page retrieval, citations, and abstention. End-to-end generation still requires a valid Gemini key.
+
+From `frontend/`, run `npx playwright install chromium` then `npm run test:e2e` for desktop and mobile flows using synthetic API fixtures. The backend test suite separately verifies the real routes and ownership. See the [desktop workspace](docs/screenshots/desktop-dashboard.png) and [mobile report](docs/screenshots/mobile-report.png).
 
 ## Architecture
 

@@ -38,6 +38,17 @@ export function AnalysisView({ analysis }: { analysis: AIAnalysisResponse }) {
           <Section title="Risk flags" items={analysis.risk_flags} />
           <Section title="Recommendations" items={analysis.recommendations} />
           <Section title="Limitations" items={analysis.limitations} />
+          {!!analysis.supporting_excerpts?.length && (
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold text-slate-900">Supporting report excerpts</h3>
+              {analysis.supporting_excerpts.map((source, index) => (
+                <details key={index} className="border border-slate-200 p-3">
+                  <summary className="cursor-pointer text-sm">Source · page {source.page_number}</summary>
+                  <blockquote className="mt-2 text-sm leading-6 text-slate-700">{source.excerpt}</blockquote>
+                </details>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

@@ -19,7 +19,6 @@ export function ReportChat({ reportId }: { reportId: number }) {
   return (
     <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
       <div>
-        <h2 className="text-lg font-semibold text-slate-900">Ask about this report</h2>
         <p className="mt-1 text-sm text-slate-600">Answers use the extracted report text and include page references.</p>
       </div>
       {messagesQuery.isLoading && <LoadingSpinner />}

@@ -13,6 +13,7 @@ class AIAnalysisResponse(BaseModel):
     risk_flags: Optional[list[str]] = None
     recommendations: Optional[list[str]] = None
     limitations: Optional[list[str]] = None
+    supporting_excerpts: Optional[list[dict]] = None
     disclaimer: str
     error_message: Optional[str] = None
     started_at: Optional[datetime] = None

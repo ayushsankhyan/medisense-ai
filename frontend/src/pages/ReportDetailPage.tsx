@@ -31,7 +31,8 @@ export function ReportDetailPage() {
     <div className="med-dashboard report-detail">
       <div>
         <span className="section-index">PERSONAL ARCHIVE / REPORT</span>
-        <h1 className="med-page-title">{report.original_filename}</h1>
+        <h1 className="med-page-title">{report.original_filename.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')}</h1>
+        <p className="report-filename">{report.original_filename}</p>
         <div className="mt-2 flex items-center gap-3">
           <StatusBadge status={report.status} />
           <span className="text-sm text-slate-500">
@@ -43,7 +44,7 @@ export function ReportDetailPage() {
       <section className="report-section">
         <h2>Extracted text <span>01</span></h2>
 
-        {!report.has_ocr_result && (
+        {(!report.has_ocr_result || ocrQuery.data?.status === 'FAILED') && (
           <div className="space-y-2">
             {triggerOcrMutation.isError && (
               <ErrorMessage
@@ -61,13 +62,14 @@ export function ReportDetailPage() {
         )}
 
         {report.has_ocr_result && ocrQuery.isLoading && <LoadingSpinner />}
+        {ocrQuery.isError && <ErrorMessage message="Could not load extracted text. Refresh to try again." />}
         {report.has_ocr_result && ocrQuery.data && <OCRResultView ocrResult={ocrQuery.data} />}
       </section>
 
       <section className="report-section">
         <h2>Summary and findings <span>02</span></h2>
 
-        {!report.has_ai_analysis && (
+        {(!report.has_ai_analysis || analysisQuery.data?.status === 'FAILED') && (
           <div className="space-y-2">
             {!report.has_ocr_result && (
               <p className="text-sm text-slate-500">Run OCR before requesting AI analysis.</p>
@@ -82,7 +84,7 @@ export function ReportDetailPage() {
             )}
             <button
               onClick={() => triggerAnalysisMutation.mutate()}
-              disabled={!report.has_ocr_result || triggerAnalysisMutation.isPending}
+              disabled={ocrQuery.data?.status !== 'COMPLETED' || triggerAnalysisMutation.isPending}
               className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
             >
               {triggerAnalysisMutation.isPending ? 'Running analysis…' : 'Run AI Analysis'}
@@ -91,6 +93,7 @@ export function ReportDetailPage() {
         )}
 
         {report.has_ai_analysis && analysisQuery.isLoading && <LoadingSpinner />}
+        {analysisQuery.isError && <ErrorMessage message="Could not load the summary. Refresh to try again." />}
         {report.has_ai_analysis && analysisQuery.data && (
           <AnalysisView analysis={analysisQuery.data} />
         )}

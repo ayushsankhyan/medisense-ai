@@ -24,12 +24,12 @@ services:
       - key: UPLOAD_DIR
         value: /var/data/uploads
       - key: GEMINI_MODEL
-        value: gemini-2.5-flash-lite
+        value: gemini-3.5-flash-lite
       - key: GEMINI_EMBEDDING_MODEL
         value: gemini-embedding-001
 
 databases:
   - name: medisense-db
-    plan: basic-256mb
+    plan: 0.1c-256mb
     databaseName: medisense
     user: medisense

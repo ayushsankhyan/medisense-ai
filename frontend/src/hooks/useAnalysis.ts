@@ -6,6 +6,7 @@ export function useAnalysis(reportId: number, enabled: boolean) {
     queryKey: ['analysis', reportId],
     queryFn: () => fetchAnalysis(reportId),
     enabled,
+    refetchInterval: (query) => ['PENDING', 'PROCESSING'].includes(query.state.data?.status ?? '') ? 2500 : false,
   });
 }
 

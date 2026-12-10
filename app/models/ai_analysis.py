@@ -40,6 +40,7 @@ class AIAnalysis(Base):
     recommendations = Column(JSONB, nullable=True)
 
     limitations = Column(JSONB, nullable=True)
+    supporting_excerpts = Column(JSONB, nullable=True)
 
     disclaimer = Column(Text, nullable=False)
 

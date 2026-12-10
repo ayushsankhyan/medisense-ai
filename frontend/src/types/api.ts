@@ -54,6 +54,7 @@ export interface AIAnalysisResponse {
   risk_flags: string[] | null;
   recommendations: string[] | null;
   limitations: string[] | null;
+  supporting_excerpts?: Array<{ page_number: number; excerpt: string }> | null;
   disclaimer: string;
   error_message: string | null;
   started_at: string | null;
