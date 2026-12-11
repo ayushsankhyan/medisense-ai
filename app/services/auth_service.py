@@ -2,11 +2,8 @@ from sqlalchemy.orm import Session
 
 from app.models.user import User
 from app.schemas.user import UserCreate
-from app.utils.security import hash_password
-from sqlalchemy.orm import Session
-
-from app.models.user import User
-from app.utils.security import verify_password
+from app.services.analytics import track
+from app.utils.security import hash_password, verify_password
 
 
 def create_user(db: Session, user: UserCreate):
@@ -30,6 +27,7 @@ def create_user(db: Session, user: UserCreate):
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
+    track("user_registered")
 
     return new_user
 

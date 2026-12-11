@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements-test.txt
+      - run: python -m pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test -- --run
+      - run: npm run build
+
+  docker:
+    # Builds the exact image Cloud Run deploys and proves EasyOCR works inside it.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t medisense-api:ci .
+      - name: EasyOCR smoke test inside the image
+        run: |
+          docker run --rm --entrypoint python medisense-api:ci -c "
+          import io, easyocr
+          from PIL import Image, ImageDraw, ImageFont
+          image = Image.new('RGB', (900, 160), 'white')
+          ImageDraw.Draw(image).text((20, 50), 'HEMOGLOBIN 13.2 g/dL', fill='black', font=ImageFont.load_default(size=48))
+          buffer = io.BytesIO(); image.save(buffer, format='PNG')
+          text = ' '.join(easyocr.Reader(['en'], gpu=False).readtext(buffer.getvalue(), detail=0))
+          print('OCR:', text)
+          assert 'HEMOGLOBIN' in text.upper(), text
+          "
+      - name: API starts and serves the live health check
+        run: |
+          docker run -d --name api -p 8080:8080 -e PORT=8080 \
+            -e DATABASE_URL=sqlite:////tmp/ci.db -e SECRET_KEY=ci-only-secret medisense-api:ci
+          for i in $(seq 1 30); do curl -fsS localhost:8080/health/live && exit 0; sleep 2; done
+          docker logs api; exit 1

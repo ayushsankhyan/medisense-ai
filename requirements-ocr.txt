@@ -1,0 +1,7 @@
+# Full local/Docker install: core API plus on-device OCR with EasyOCR.
+# Docker installs CPU-only torch/torchvision first (see Dockerfile).
+-r requirements.txt
+easyocr==1.7.2
+opencv-python-headless==5.0.0.93
+torch==2.12.1
+torchvision==0.27.1
