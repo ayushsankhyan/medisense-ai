@@ -14,6 +14,7 @@ from app.models.ocr_result import OCRResult
 from app.models.report import Report
 from app.models.report_chunk import ReportChunk
 from app.schemas.chat import ChatResponse, ChatSource
+from app.services.analytics import track
 
 logger = logging.getLogger(__name__)
 
@@ -187,6 +188,7 @@ class RAGService:
             ),
         ])
         db.commit()
+        track("chat_answered", answered=bool(selected), source_count=len(selected))
         return ChatResponse(
             answer=answer,
             sources=[

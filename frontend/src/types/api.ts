@@ -39,7 +39,7 @@ export interface OCRResultResponse {
   report_id: number;
   status: string;
   extracted_text: string | null;
-  page_results: Array<{ page_number: number; text: string; method: 'native_text' | 'easyocr' }>;
+  page_results: Array<{ page_number: number; text: string; method: 'native_text' | 'easyocr' | 'gemini_vision' }>;
   error_message: string | null;
   started_at: string | null;
   completed_at: string | null;

@@ -136,17 +136,18 @@ Do not put large amounts of business logic directly inside route files.
 
 ## AI / OCR
 
-* EasyOCR
-* Google Gemini
-* FAISS
-* Torch
+* EasyOCR (+ PyTorch, CPU) and PyMuPDF for text extraction
+* Google Gemini (`google-genai`): structured summaries, embeddings, report chat
+* Retrieval: Gemini embeddings stored in PostgreSQL, cosine similarity in NumPy
 
-## Future
+## Frontend
 
-* Embeddings
-* Vector Search
-* RAG
-* Conversation Memory
+* React + TypeScript + Vite, React Router, TanStack Query, Axios, Tailwind CSS
+
+## Cloud
+
+* Vercel (frontend), Google Cloud Run (API), Cloud SQL PostgreSQL,
+  Cloud Storage (uploads), Secret Manager, BigQuery (anonymous usage events)
 
 ---
 
@@ -208,379 +209,101 @@ Medical report files must never be committed to GitHub.
 
 # CURRENT PROJECT STRUCTURE
 
+The code lives at the repository root (there is no `backend/` folder):
+
 ```text
 medisense-ai/
-│
-├── CLAUDE.md
-├── PROJECT_HANDOFF.md
-├── CURRENT_STATE.md
-│
-└── backend/
-    │
-    ├── app/
-    │   ├── api/
-    │   │   └── routes/
-    │   │       ├── auth.py
-    │   │       └── report.py
-    │   │
-    │   ├── core/
-    │   │   ├── config.py
-    │   │   └── dependencies.py
-    │   │
-    │   ├── database/
-    │   │   └── database.py
-    │   │
-    │   ├── models/
-    │   │   ├── user.py
-    │   │   └── report.py
-    │   │
-    │   ├── schemas/
-    │   │   ├── user.py
-    │   │   └── report.py
-    │   │
-    │   ├── services/
-    │   │   ├── auth_service.py
-    │   │   └── report_service.py
-    │   │
-    │   ├── utils/
-    │   │   ├── security.py
-    │   │   └── jwt.py
-    │   │
-    │   └── main.py
-    │
-    ├── alembic/
-    │   ├── versions/
-    │   ├── env.py
-    │   ├── script.py.mako
-    │   └── README
-    │
-    ├── uploads/
-    ├── tests/
-    ├── alembic.ini
-    ├── requirements.txt
-    ├── .env
-    └── .gitignore
+├── app/
+│   ├── api/routes/     auth, report (upload), ocr, analysis, report_history,
+│   │                   dashboard, chat
+│   ├── core/           config.py (env settings), dependencies.py (auth)
+│   ├── database/       engine, session, Base
+│   ├── models/         user, report, ocr_result, ai_analysis, report_chunk,
+│   │                   chat_message
+│   ├── schemas/        Pydantic API contracts
+│   ├── services/       report (upload), storage (local/GCS), ocr, ai_analysis,
+│   │                   rag (chat), analytics (BigQuery events)
+│   ├── utils/          security.py (bcrypt), jwt.py
+│   └── main.py         app, CORS, routers, /health/live, /health/ready
+├── alembic/versions/   committed migrations (single head)
+├── frontend/           React app (deployed to Vercel, root dir frontend/)
+├── deploy/gcp/         deploy.sh (Cloud Run) + analytics_queries.sql
+├── tests/              pytest suite (SQLite in memory, Gemini/OCR stubbed)
+├── samples/            synthetic lab report for demos
+├── requirements.txt         core API dependencies
+├── requirements-ocr.txt     + EasyOCR/PyTorch (Docker, local OCR)
+├── requirements-test.txt    + pytest
+└── Dockerfile               Cloud Run image (EasyOCR models baked in)
 ```
 
 ---
 
-# AUTHENTICATION — COMPLETE
+# WHAT IS IMPLEMENTED
 
-Do NOT rebuild authentication.
-
-Implemented:
+Do not rebuild these; extend them.
 
 ```text
-POST /api/auth/register
-POST /api/auth/login
-GET  /api/auth/me
+Register / login / me (JWT, OAuth2PasswordBearer)
+    ↓
+Upload report (PDF/PNG/JPEG, size + content validation, per-user ownership)
+    ↓
+Storage service (local disk in dev, private GCS bucket in production)
+    ↓
+Extraction: native PDF text, else OCR (EasyOCR, or Gemini if OCR_ENGINE=gemini)
+    ↓
+Gemini structured summary with verified page excerpts + fixed disclaimer
+    ↓
+Report history, detail, dashboard APIs
+    ↓
+Chat with report: chunk → embed → cosine retrieval → cited Gemini answer
 ```
 
-JWT authentication works.
-
-OAuth2PasswordBearer works.
-
-Swagger Authorize works.
-
-Protected endpoints work.
-
-Existing authentication utilities:
-
-```text
-backend/app/utils/security.py
-backend/app/utils/jwt.py
-backend/app/core/dependencies.py
-```
+Every report route returns 404 for another user's report.
 
 ---
 
-# DATABASE — COMPLETE
+# CONFIGURATION
 
-PostgreSQL database:
-
-```text
-medisense_db
-```
-
-Connection uses:
-
-```text
-postgresql+psycopg
-```
-
-Configuration comes from `.env`.
-
-SQLAlchemy is working.
+All settings come from environment variables (`app/core/config.py`,
+`.env.example`). Key ones: `DATABASE_URL`, `SECRET_KEY`, `GOOGLE_API_KEY`,
+`GEMINI_MODEL`, `GEMINI_EMBEDDING_MODEL`, `FRONTEND_ORIGINS`,
+`STORAGE_BACKEND` (`local`/`gcs`), `GCS_BUCKET`, `OCR_ENGINE`
+(`easyocr`/`gemini`), `MAX_UPLOAD_MB`, `ANALYTICS_ENABLED`.
 
 ---
 
-# ALEMBIC — COMPLETE
+# DEPLOYMENT
 
-Alembic is configured.
+See README "Deploy". Backend: `bash deploy/gcp/deploy.sh` in Cloud Shell
+(idempotent; runs migrations as a Cloud Run job). Frontend: Vercel project
+with root `frontend/` and `VITE_API_BASE_URL` set to the Cloud Run URL.
+Cloud SQL bills hourly; the GCP free trial credit ends 12 March 2027.
 
-Database schema changes must be managed with Alembic.
-
-Do NOT reintroduce:
-
-```python
-Base.metadata.create_all(bind=engine)
-```
-
-for normal application startup.
-
-Migration workflow:
-
-```text
-Modify SQLAlchemy Model
-        ↓
-alembic revision --autogenerate
-        ↓
-Review migration
-        ↓
-alembic upgrade head
-        ↓
-Verify PostgreSQL
-```
-
-Existing report migration:
-
-```text
-e1b03eb785a5_create_reports_table.py
-```
-
-It has already been applied successfully.
+Analytics events must never contain report text, AI output, questions,
+file names or user identifiers (enforced by a field whitelist in
+`app/services/analytics.py`).
 
 ---
 
-# REPORT DOMAIN — IMPLEMENTED
-
-Report model exists:
+# TESTING
 
 ```text
-backend/app/models/report.py
+python -m pytest            backend (no Postgres or Gemini key needed)
+cd frontend && npm test     frontend unit tests
+cd frontend && npm run build
 ```
 
-Report contains:
-
-```text
-id
-user_id
-original_filename
-stored_filename
-file_path
-file_type
-status
-uploaded_at
-```
-
-Relationship:
-
-```text
-User
-  ↓
-Many Reports
-```
-
----
-
-# REPORT SCHEMA — IMPLEMENTED
-
-File:
-
-```text
-backend/app/schemas/report.py
-```
-
-Response schema:
-
-```text
-ReportResponse
-```
-
-Public response fields:
-
-```text
-id
-original_filename
-file_type
-status
-uploaded_at
-```
-
-Internal fields such as:
-
-```text
-user_id
-stored_filename
-file_path
-```
-
-are intentionally not exposed.
-
-Uses Pydantic v2:
-
-```python
-ConfigDict(from_attributes=True)
-```
-
----
-
-# REPORT SERVICE — IMPLEMENTED
-
-File:
-
-```text
-backend/app/services/report_service.py
-```
-
-Current responsibilities:
-
-```text
-Receive UploadFile
-    ↓
-Create uploads directory
-    ↓
-Generate UUID filename
-    ↓
-Save binary file
-    ↓
-Create Report ORM object
-    ↓
-Commit database transaction
-    ↓
-Refresh object
-    ↓
-Return Report
-```
-
-Files are currently stored locally under:
-
-```text
-backend/uploads/
-```
-
----
-
-# REPORT UPLOAD API — IMPLEMENTED
-
-File:
-
-```text
-backend/app/api/routes/report.py
-```
-
-Endpoint:
-
-```text
-POST /api/reports/upload
-```
-
-Authentication is required.
-
-The authenticated user's ID is used.
-
-The client must NOT supply a user ID.
-
-Allowed file types:
-
-```text
-.pdf
-.png
-.jpg
-.jpeg
-```
-
-Successful response:
-
-```text
-201 Created
-```
-
----
-
-# IMMEDIATE NEXT ACTION
-
-Before doing OCR, verify the report upload end-to-end.
-
-Start backend:
-
-```powershell
-uvicorn app.main:app --reload
-```
-
-Open:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-Authorize with JWT.
-
-Test:
-
-```text
-POST /api/reports/upload
-```
-
-Upload a small PDF or image.
-
-Verify:
-
-1. Swagger returns `201 Created`.
-2. PostgreSQL contains the report row.
-3. `backend/uploads/` contains the generated file.
-
-Do not assume upload works until it has been tested.
-
----
-
-# NEXT FEATURE — OCR
-
-After successful upload verification, build OCR using EasyOCR.
-
-Target architecture:
-
-```text
-Stored Report
-    ↓
-OCR Service
-    ↓
-EasyOCR
-    ↓
-Extracted Text
-    ↓
-OCR Result Model
-    ↓
-PostgreSQL
-```
-
-Build OCR incrementally.
-
-Do not implement the entire OCR pipeline in one giant change.
+CI (GitHub Actions) also builds the Docker image and runs an EasyOCR smoke
+test inside it.
 
 ---
 
 # FUTURE
 
-After OCR:
-
-```text
-OCR
- ↓
-Gemini
- ↓
-Structured Medical Analysis
- ↓
-Dashboard
- ↓
-Embeddings
- ↓
-FAISS
- ↓
-RAG
- ↓
-Chat With Report
-```
+* Background processing for OCR/analysis (Cloud Tasks or Pub/Sub)
+* Conversation memory across chat turns
+* Dedicated vector index (pgvector or FAISS) if reports grow large
+* BigQuery dashboards (Looker Studio) on the usage events
 
 ---
 

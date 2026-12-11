@@ -1,4 +1,5 @@
 import logging
+import time
 import re
 from datetime import datetime, timezone
 from typing import Optional
@@ -11,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.models.ai_analysis import AIAnalysis
 from app.models.report import Report
+from app.services.analytics import track
 
 logger = logging.getLogger(__name__)
 
@@ -100,6 +102,8 @@ class AIAnalysisService:
         db.commit()
         db.refresh(analysis)
 
+        started = time.monotonic()
+        error_type = None
         try:
             client = _get_client()
             from app.services.rag_service import _pages_from_ocr
@@ -142,7 +146,8 @@ class AIAnalysisService:
             analysis.error_message = None
             report.status = "AI_ANALYSIS_COMPLETED"
 
-        except Exception:
+        except Exception as exc:
+            error_type = type(exc).__name__
             logger.exception(
                 "AI analysis failed for report_id=%s", report.id
             )
@@ -163,4 +168,10 @@ class AIAnalysisService:
             db.commit()
             db.refresh(analysis)
 
+        track(
+            "analysis_finished",
+            status=analysis.status,
+            duration_ms=int((time.monotonic() - started) * 1000),
+            **({"error_type": error_type} if error_type else {}),
+        )
         return analysis

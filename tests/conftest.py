@@ -19,7 +19,7 @@ from app.database import database
 from app.database.database import Base, get_db
 from app.main import app
 from app.services import ocr_service
-from app.services.report_service import ReportService
+from app.services import storage
 
 
 @compiles(JSONB, "sqlite")
@@ -54,7 +54,7 @@ def isolated_database(tmp_path_factory):
 
     database.engine = engine
     database.SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
-    ReportService.UPLOAD_DIR = upload_dir
+    storage.LOCAL_UPLOAD_DIR = upload_dir
     class FakeOCRReader:
         def readtext(self, _image, detail=0):
             return ["MEDISENSE TEST REPORT"]

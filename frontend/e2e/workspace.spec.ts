@@ -86,7 +86,7 @@ test('register, upload, extraction, summary sources, chat and archive', async ({
   await expect(page.getByText('Recent summaries')).toBeVisible();
   await page.screenshot({ path: `../docs/screenshots/${info.project.name}-dashboard.png`, fullPage: true });
   await page.getByRole('link', { name: 'Reports', exact: true }).click();
-  await expect(page.getByRole('link', { name: 'synthetic_lab_report.pdf', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'synthetic_lab_report.pdf', exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Logout' }).click();
   await expect(page.getByRole('heading', { name: 'Welcome back.' })).toBeVisible();
 });

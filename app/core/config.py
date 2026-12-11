@@ -32,5 +32,15 @@ class Settings:
     FRONTEND_ORIGIN = FRONTEND_ORIGINS[0] if FRONTEND_ORIGINS else "http://localhost:5173"
     UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", str(BASE_DIR / "uploads")))
 
+    # "local" writes files to UPLOAD_DIR (development). "gcs" stores them in a
+    # Google Cloud Storage bucket: Cloud Run containers have no persistent disk.
+    STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "local")
+    GCS_BUCKET = os.getenv("GCS_BUCKET", "")
+    # "easyocr" runs OCR inside this container; "gemini" asks Gemini to
+    # transcribe scanned pages (useful where EasyOCR/PyTorch are not installed).
+    OCR_ENGINE = os.getenv("OCR_ENGINE", "easyocr")
+    MAX_UPLOAD_MB = float(os.getenv("MAX_UPLOAD_MB", "20"))
+    # Emit anonymous usage events as structured logs (routed to BigQuery on GCP).
+    ANALYTICS_ENABLED = os.getenv("ANALYTICS_ENABLED", "true").lower() == "true"
 
 settings = Settings()

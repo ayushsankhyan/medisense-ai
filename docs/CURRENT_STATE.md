@@ -6,4 +6,8 @@ The extraction service reads selectable PDF text directly and uses EasyOCR for s
 
 Apply database changes through the existing Alembic chain. Applications of revision `e39a2b415d0c` add a nullable column for summary evidence while preserving earlier summaries.
 
-See the [README](../README.md) for a fresh-clone setup, tests, and the Vercel and Render handoff. Use the bundled synthetic PDF when reviewing the report workflow.
+Production: React frontend on Vercel; FastAPI + EasyOCR on Google Cloud Run with Cloud SQL (PostgreSQL 16), a private Cloud Storage bucket for uploads, Secret Manager for credentials, and anonymous usage events routed from Cloud Logging into BigQuery. `deploy/gcp/deploy.sh` provisions and redeploys the backend.
+
+Next candidates: move OCR and analysis into a background job (Cloud Tasks or Pub/Sub) so long scans don't hold an HTTP request open, and add a budget alert before the GCP trial ends.
+
+See the [README](../README.md) for a fresh-clone setup, tests, and the Vercel and Cloud Run deployment. Use the bundled synthetic PDF when reviewing the report workflow.

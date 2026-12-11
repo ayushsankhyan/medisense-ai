@@ -17,7 +17,11 @@ export function OCRResultView({ ocrResult }: { ocrResult: OCRResultResponse }) {
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-slate-800">Page {page.page_number}</h3>
                 <span className="text-xs text-slate-500">
-                  {page.method === 'native_text' ? 'PDF text extraction' : 'OCR'}
+                  {page.method === 'native_text'
+                    ? 'PDF text extraction'
+                    : page.method === 'gemini_vision'
+                      ? 'OCR (Gemini)'
+                      : 'OCR (EasyOCR)'}
                 </span>
               </div>
               <pre className="whitespace-pre-wrap text-sm text-slate-700">{page.text || 'No readable text found on this page.'}</pre>
